@@ -1,0 +1,45 @@
+PROCESAMIENTO DE SEÑALES Y PANTALLAS LCD EN ESP32
+
+--------------------------------------------------------------------------------
+
+PARTE 1: PROCESAMIENTO DIGITAL DE SEÑALES (DSP) Y ADC EN ESP32
+
+1. Señales y Conversión (ADC)
+- Analógica vs. Digital: El mundo físico es continuo (rampa), mientras que el microcontrolador solo procesa números discretos (escalera).
+- Cadena de procesamiento: Sensor (magnitud física a voltaje) -> ADC (muestrea y cuantiza) -> Código (escala, filtra y decide) -> Salida (LCD, LED o red).
+
+2. Muestreo (¿Cada cuánto medimos?)
+- Periodo (Ts) y Frecuencia (fs): Ts es el tiempo entre muestras y fs = 1 / Ts (en Hz). Para temperatura usaremos fs = 10 Hz (Ts = 100 ms).
+- Teorema de Nyquist: fs debe ser mayor al doble de la frecuencia máxima de la señal (fs > 2 * fmax). Si se muestrea muy lento ocurre aliasing (aparece una señal falsa de baja frecuencia).
+
+3. Cuantización y Resolución
+- Cuantizar es redondear cada muestra al escalón más cercano (error máximo de +/- 0.5 escalón).
+- Con N bits existen 2^N escalones. El ESP32 tiene 12 bits (4096 valores, de 0 a 4095).
+- LSB (tamaño de un escalón): Fondo de escala / 2^N.
+- Resolución no es exactitud: Muchos bits dan escalones pequeños (detalle), pero el ruido o falta de calibración afectan qué tan cerca está el valor de la realidad.
+
+4. El ADC del ESP32 y el Sensor LM35
+- Pines: Usar ADC1 (GPIO 32 a 39, ej. GPIO 34), ya que ADC2 deja de funcionar si se activa el Wi-Fi.
+- Atenuación: Ajusta el rango de voltaje. Para el LM35 se recomienda 0 dB (rango confiable de 100 a 950 mV, equivalente a 10 °C – 95 °C) para lograr escalones más finos y medir bien temperaturas bajas.
+- Calibración y ruido: Usar analogReadMilliVolts(pin) para aprovechar la calibración de fábrica (eFuse) y colocar un condensador cerámico de 100 nF entre el pin y GND para reducir ruido.
+- Sensor LM35: Entrega 10 mV por cada °C (T = mV / 10.0). Se alimenta con VIN (5 V), Vout al GPIO 34 y GND a tierra.
+
+5. Procesamiento en Código
+- Escalar: Dividir los milivoltios entre 10.0 (en punto flotante para no perder decimales).
+- Filtrar (Media móvil): Promediar las últimas N muestras (ej. N = 10 con búfer circular) suaviza el ruido, pero introduce un retardo de N * Ts segundos.
+- Decidir con histéresis: Usar dos umbrales distintos (ej. encender alarma a 28 °C y apagarla a 26 °C) evita que la salida parpadee por pequeñas variaciones de ruido.
+
+--------------------------------------------------------------------------------
+
+PARTE 2: MANEJO DE PANTALLAS LCD 16x2 EN ESP32
+
+1. Arquitectura de la LCD 16x2
+- Tiene 16 columnas (0 a 15) y 2 filas (0 y 1), formando 32 casillas de 5x8 píxeles cada una.
+- Controlador HD44780: El ESP32 le envía códigos ASCII y el controlador dibuja los caracteres usando tres memorias:
+  - CGROM: Caracteres grabados de fábrica.
+  - DDRAM: Guarda lo que se está mostrando actualmente en pantalla.
+  - CGRAM: Permite crear hasta 8 caracteres personalizados (ej. el símbolo de grados °).
+
+2. Conexión Directa vs. Módulo I2C (PCF8574)
+- Conexión directa (modo 4 bits): Requiere 6 pines GPIO (RS, E, D4-D7), un potenciómetro externo para contraste y unos 12 cables.
+- Módulo I2C: Actúa como intérprete y reduce el cableado a solo 4 cables: GND, VCC (VIN 5 V), SDA (GPIO 21) y SCL (GPIO 22). Incluye trimmer azul para el contraste y usa dirección 0x27 o 0x3F (verificable con un escáner I2C).
