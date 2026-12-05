@@ -1,0 +1,16 @@
+APUNTES: RTOS Y COMUNICACION SERIAL EN ESP32 (Retroalimentación)
+
+1. FreeRTOS y los dos nucleos del ESP32
+A diferencia de un bucle tradicional (superloop) donde delay() detiene todo el programa, FreeRTOS divide el codigo en tareas independientes (Tasks) con prioridades y usa vTaskDelay() para pausar solo una tarea sin bloquear el resto. El ESP32 reparte esta carga en dos nucleos:
+- Core 0 (PRO_CPU): Maneja Wi-Fi, Bluetooth y procesos del sistema.
+- Core 1 (APP_CPU): Ejecuta tu aplicacion principal (loopTask).
+
+2. Estados, colas y proteccion de tareas
+- Estados: Running (ejecutando), Ready (esperando turno), Blocked (esperando tiempo o datos) y Suspended (pausada manualmente).
+- Sincronizacion: Cada tarea tiene su propia memoria pila (Stack). Para comunicarse sin errores usan Colas (Queues, orden FIFO) y Mutex, que actuan como un candado para que dos tareas no usen el mismo bus al mismo tiempo y mezclen los datos.
+
+3. UART (Comunicacion punto a punto)
+Transmision asincrona entre dos equipos sin cable de reloj; ambos deben usar el mismo Baud Rate (ej. 9600 o 115200) y cruzar sus pines (TX con RX) compartiendo GND. El ESP32 tiene 3 UART: UART0 (GPIO 1/3, Monitor Serie), UART1 (GPIO 9/10, ocupado por la Flash, se debe reasignar) y UART2 (GPIO 16/17, libre para GPS o sensores).
+
+4. I2C (Bus compartido de 2 cables)
+Comunicacion sincrona entre un Controller (ESP32) y varios Targets identificados por direcciones de 7 bits (0x00 a 0x7F). Usa dos lineas open-drain con resistencias pull-up a 3.3 V: SDA (datos, GPIO 21) y SCL (reloj, GPIO 22). Ahorra pines al conectar multiples sensores en el mismo bus, aunque es mas lento (100/400 kHz) y sensible a cables largos.
