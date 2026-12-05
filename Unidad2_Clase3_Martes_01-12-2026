@@ -1,0 +1,55 @@
+RTOS Y COMUNICACIÓN SERIAL (UART, I2C, SPI) EN ESP32
+
+--------------------------------------------------------------------------------
+
+1. FUNDAMENTOS DE RTOS Y ESP32 DUAL-CORE
+
+- ¿Qué es un RTOS (Real-Time Operating System)?
+  Es un sistema operativo pequeño y predecible (determinista) para microcontroladores. No busca ser más rápido en promedio, sino garantizar que lo urgente se atienda siempre a tiempo.
+
+- Superloop (loop tradicional) vs. FreeRTOS:
+  - Superloop: Todo corre en fila dentro de un único bucle. Si algo tarda o usa delay(), bloquea todo lo demás (se pierden pulsaciones de botones) y no existen prioridades.
+  - FreeRTOS: Divide el programa en tareas (Tasks) independientes con su propio bucle, asigna prioridades (número más alto = más importante) y usa vTaskDelay(), que duerme solo a esa tarea sin bloquear al resto.
+
+- Los dos núcleos del ESP32 (FreeRTOS nativo):
+  - Core 0 (PRO_CPU): "CPU de protocolos", encargado del Wi-Fi, Bluetooth y tareas del sistema.
+  - Core 1 (APP_CPU): "CPU de aplicación", donde corre tu programa principal (loopTask).
+  - Se pueden asignar tareas a un núcleo específico con xTaskCreatePinnedToCore() o dejarlas libres con xTaskCreate().
+
+--------------------------------------------------------------------------------
+
+2. ARQUITECTURA RTOS EN PROYECTOS EMBEBIDOS
+
+- Estados de una tarea:
+  - Running: Usando el procesador en ese instante.
+  - Ready: Lista para ejecutarse, esperando turno del planificador (Scheduler).
+  - Blocked: Esperando un tiempo (vTaskDelay) o un dato.
+  - Suspended: Pausada manualmente hasta que otra tarea la reactive.
+
+- Memoria y sincronización entre tareas:
+  - Stack (Pila): Memoria privada de cada tarea (orden LIFO).
+  - Colas (Queues): Permiten pasar datos de forma segura entre tareas en orden FIFO (xQueueCreate, xQueueSend, xQueueReceive).
+  - Mutex: "Llave" de protección para compartir un mismo bus (como I2C o SPI) entre varias tareas sin que los datos se mezclen o corrompan (xSemaphoreTake / xSemaphoreGive).
+
+--------------------------------------------------------------------------------
+
+3. INTERFAZ SERIAL UART
+
+- Características: Comunicación asíncrona punto a punto (solo 2 dispositivos), full-duplex, sin cable de reloj. Requiere pactar la misma velocidad (Baud Rate, ej. 9600 o 115200 bit/s) y usar bits de Start y Stop para sincronizar.
+- Conexión: Siempre se cruzan las líneas (TX con RX y RX con TX) y es obligatorio compartir tierra común (GND).
+- UART en el ESP32:
+  - UART0 (GPIO 1 / 3): Reservado para el Monitor Serie y depuración.
+  - UART1 (GPIO 9 / 10): Choca con la memoria Flash interna (se debe reasignar).
+  - UART2 (GPIO 16 / 17): Libre para periféricos externos (GPS, GSM, otro microcontrolador). Gracias a la GPIO Matrix, casi cualquier pin puede reasignarse como TX/RX.
+
+--------------------------------------------------------------------------------
+
+4. INTERFAZ SERIAL I2C
+
+- Características: Bus síncrono de 2 cables más GND común: SDA (datos bidireccionales, half-duplex) y SCL (reloj generado por el controlador).
+- Arquitectura Controller / Target:
+  - El ESP32 (Controller) inicia la comunicación, genera el reloj y llama al dispositivo deseado mediante su dirección única de 7 bits (de 0x00 a 0x7F). El Target que coincide responde con un ACK.
+- Bus Open-Drain y Pull-ups:
+  - Las líneas solo pueden bajar a GND o quedar flotando, por lo que requieren resistencias pull-up a 3.3 V para mantenerse en alto cuando nadie transmite.
+- Pines por defecto en ESP32: SDA en GPIO 21 y SCL en GPIO 22 (reasignables por software).
+- Ventajas y límites: Ahorra pines (varios sensores en los mismos 2 cables), pero es más lento (100 / 400 kHz), sensible a cables largos y puede haber choque de direcciones si dos sensores traen la misma fija.
