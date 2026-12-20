@@ -1,0 +1,27 @@
+SEMANA 8: SISTEMAS OPERATIVOS DE TIEMPO REAL (RTOS)
+
+--------------------------------------------------------------------------------
+
+1. DEFINICIÓN Y PROPÓSITO
+
+Un sistema operativo de tiempo real (RTOS) está creado para completar tareas en plazos precisos y previsibles. En cambio, un sistema operativo general, como Windows o Linux, intenta ofrecer al usuario el mejor rendimiento medio. La prioridad de un RTOS es ser determinista: asegurar que los sucesos importantes reciban respuesta antes de que venza el tiempo máximo fijado.
+
+--------------------------------------------------------------------------------
+
+2. CLASIFICACIÓN SEGÚN LA TOLERANCIA A FALLOS
+
+- Tiempo real estricto (Hard Real-Time): Si no se cumple el plazo, se produce un fallo grave o catastrófico. Algunos ejemplos son el control de airbags y frenos ABS, los marcapasos y los sistemas de vuelo de los aviones.
+
+- Tiempo real blando (Soft Real-Time): Llegar tarde reduce la calidad del servicio, pero no hace que el sistema se detenga ni se destruya. Algunos ejemplos son la transmisión de audio y vídeo, la navegación GPS y los videojuegos.
+
+- Tiempo real firme (Firm Real-Time): Si el resultado llega fuera de plazo, deja de ser útil y se descarta. Sin embargo, un fallo ocasional no causa daños físicos graves. Por ejemplo, esto puede ocurrir con los pronósticos meteorológicos en tiempo real o el control de algunas líneas de envasado.
+
+--------------------------------------------------------------------------------
+
+3. COMPONENTES CLAVE DE UN RTOS
+
+- Planificador (Scheduler): Es el método que determina qué tarea utiliza la CPU en cada momento. Normalmente, emplea prioridades que permiten interrumpir una tarea: cuando llega otra más urgente, esta toma el control de inmediato.
+
+- Pulso del sistema (System Tick): Es una señal periódica de interrupción del hardware, por ejemplo, cada milisegundo. El RTOS la usa como reloj interno para contar el tiempo, gestionar las esperas y cambiar de una tarea a otra.
+
+- Latencia de interrupción y cambio de contexto (Context Switch): Es el tiempo que el sistema necesita para guardar la información de la tarea activa y cargar la de otra. En un RTOS, este intervalo debe ser muy breve y mantenerse constante.
