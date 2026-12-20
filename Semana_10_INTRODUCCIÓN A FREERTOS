@@ -1,0 +1,29 @@
+SEMANA 10: INTRODUCCIÓN A FREERTOS
+
+--------------------------------------------------------------------------------
+
+1. ¿EN QUÉ CONSISTE FREERTOS?
+
+FreeRTOS es el núcleo de un sistema operativo de tiempo real y código abierto, distribuido bajo la licencia MIT. Está desarrollado principalmente en C. Su tamaño es muy pequeño: en la configuración básica utiliza entre 5 KB y 10 KB de memoria ROM, por lo que resulta adecuado para microcontroladores con pocos recursos. Desde 2017, Amazon Web Services (AWS) se encarga de su mantenimiento. Además, está incluido de manera nativa en ESP-IDF y Arduino Core para ESP32.
+
+--------------------------------------------------------------------------------
+
+2. ADMINISTRACIÓN DE TAREAS (TASKS)
+
+En FreeRTOS, cada función que se ejecuta al mismo tiempo se organiza como una tarea. Esta suele contener un ciclo infinito (for(;;)) y no debe finalizar, a menos que se la elimine de forma explícita.
+
+- Cómo crear tareas:
+  - xTaskCreate(): Permite crear una tarea y especificar su función, nombre, tamaño de pila, parámetros, prioridad y handle.
+  - xTaskCreatePinnedToCore(): Disponible para ESP32, permite asignar una tarea al Core 0 (Wi-Fi/Bluetooth) o al Core 1 (aplicación).
+
+- Esperas que no bloquean: En vez de delay(), se utiliza vTaskDelay(pdMS_TO_TICKS(ms)). La tarea pasa así al estado Blocked, y el planificador puede entregar el procesador a otras tareas durante la espera.
+
+--------------------------------------------------------------------------------
+
+3. FORMAS BÁSICAS DE COMUNICACIÓN Y SINCRONIZACIÓN
+
+- Colas (Queues): Son buffers FIFO, donde el primer dato que llega es el primero en salir, y permiten intercambiar información entre tareas de forma segura. Por ejemplo, una tarea productora puede enviar lecturas de temperatura a una tarea consumidora mediante copias de los datos, sin recurrir a variables globales sin protección. Funciones disponibles: xQueueCreate(), xQueueSend() y xQueueReceive().
+
+- Semáforos binarios: Se usan como señales para coordinar eventos. Por ejemplo, una interrupción causada por un botón puede avisar a una tarea.
+
+- Mutex (exclusión mutua): Es una clase especial de semáforo que tiene una «propiedad» y sirve como candado para proteger recursos compartidos, como el bus I2C o el Monitor Serie. La tarea que lo adquiere con xSemaphoreTake debe liberarlo con xSemaphoreGive cuando haya terminado.
