@@ -1,0 +1,31 @@
+SEMANA 9: PROCESOS Y THREADS (HILOS)
+
+--------------------------------------------------------------------------------
+
+1. DIFERENCIA ENTRE PROCESO E HILO
+
+- Proceso: Es un programa que se está ejecutando y cuenta con su propio espacio de memoria (código, datos, pila y montículo), además de recursos que le asigna el sistema operativo. Los procesos permanecen separados entre sí. Si uno falla, normalmente no daña la memoria de los demás.
+
+- Hilo: Es la parte más pequeña de un proceso que puede ejecutarse. Un proceso puede tener uno o más hilos. Estos usan la misma memoria y los mismos recursos, como variables globales y archivos abiertos. Sin embargo, cada hilo tiene su propio contador de programa (PC), sus registros y una pila para guardar sus variables locales.
+
+--------------------------------------------------------------------------------
+
+2. COMPARACIÓN PRÁCTICA
+
+- Memoria: Cada proceso tiene su propia memoria separada, mientras que los hilos comparten la memoria del proceso al que pertenecen.
+
+- Comunicación: Para comunicarse entre procesos (IPC), se necesitan herramientas que suelen ser más complejas, como pipes, sockets o memoria compartida configurada de forma explícita. Los hilos se comunican con rapidez porque usan las mismas variables.
+
+- Costo de creación y cambio de contexto: Crear procesos y pasar de uno a otro lleva tiempo y usa más memoria RAM. En cambio, crear hilos y cambiar entre ellos requiere menos recursos y es más rápido.
+
+- Microcontroladores: En los pequeños sistemas integrados que usan un RTOS, como el ESP32, normalmente no hay una unidad de gestión de memoria (MMU) que separe por completo los procesos. Por esta razón, todo el firmware funciona como un solo proceso, dividido en varios hilos, llamados «tareas» o Tasks.
+
+--------------------------------------------------------------------------------
+
+3. CONCURRENCIA, PARALELISMO Y PROBLEMAS HABITUALES
+
+- Concurrencia: Varias tareas progresan por turnos a lo largo del tiempo en un mismo núcleo de CPU.
+
+- Paralelismo: Varias tareas se ejecutan exactamente al mismo tiempo en distintos núcleos, como Core 0 y Core 1 del ESP32.
+
+- Condición de carrera: Se produce cuando dos hilos cambian a la vez una variable que comparten, y el resultado depende del orden imprevisible en que la usan. Puede evitarse mediante mutex o semáforos.
